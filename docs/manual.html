@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BT-PTT 操作説明書</title>
+<style>
+  :root { --ink: #1a1a1a; --sub: #555; --line: #c8c8c8; --head: #eef3fa; --accent: #2a5a9a; --warn: #fff4e5; --warnline: #e0a040; }
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 820px; padding: 24px 16px 48px; background: #fff; color: var(--ink);
+         font-family: "Yu Gothic", "Meiryo", sans-serif; font-size: 14px; line-height: 1.7; }
+  h1 { font-size: 26px; margin: 0 0 4px; color: var(--accent); }
+  .subtitle { color: var(--sub); margin: 0 0 18px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; padding: 4px 10px; background: var(--head); border-left: 5px solid var(--accent); }
+  h3 { font-size: 15px; margin: 18px 0 6px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+  th, td { border: 1px solid var(--line); padding: 5px 8px; vertical-align: top; text-align: left; }
+  th { background: var(--head); white-space: nowrap; }
+  code { font-family: Consolas, "MS Gothic", monospace; background: #f2f2f2; padding: 0 4px; border-radius: 3px; }
+  ol, ul { margin: 4px 0 10px; padding-left: 22px; }
+  li { margin: 2px 0; }
+  .note { background: var(--warn); border: 1px solid var(--warnline); border-radius: 6px; padding: 8px 12px; margin: 10px 0; }
+  .note b { color: #9a5a00; }
+  .toc { columns: 2; font-size: 13px; margin: 0 0 8px; padding-left: 20px; }
+  .flow { font-family: Consolas, "MS Gothic", monospace; background: #f7f7f7; border: 1px solid var(--line);
+          border-radius: 6px; padding: 10px 12px; white-space: pre; overflow-x: auto; font-size: 13px; }
+  .page { break-before: page; }
+  h2, h3 { break-after: avoid; }
+  table, .note, .flow { break-inside: avoid; }
+  footer { margin-top: 32px; color: var(--sub); font-size: 12px; border-top: 1px solid var(--line); padding-top: 6px; }
+  @media print { body { padding: 0; max-width: none; font-size: 12px; line-height: 1.55; } th, td { padding: 3px 7px; } h2 { margin-top: 18px; } }
+  @media (max-width: 600px) { .toc { columns: 1; } th { white-space: normal; } }
+</style>
+</head>
+<body>
+
+<h1>BT-PTT 操作説明書</h1>
+<p class="subtitle">ESP32-WROOM 版 ― Bluetooth ヘッドセットで ICOM ID-31 を送受信するためのアダプター</p>
+
+<ol class="toc">
+  <li>概要</li>
+  <li>各部の名前</li>
+  <li>端子の役割と配線</li>
+  <li>はじめて使うとき(ヘッドセットの登録)</li>
+  <li>送信と受信</li>
+  <li>送信時間の制限(TOT)</li>
+  <li>お知らせ音と LED</li>
+  <li>ヘッドセットの登録し直し</li>
+  <li>設定の変更(シリアル接続)</li>
+  <li>困ったとき</li>
+  <li>仕様</li>
+</ol>
+
+<h2>1. 概要</h2>
+<p>BT-PTT は、市販の Bluetooth ヘッドセット(イヤホン)を ID-31 のマイク・スピーカー・PTT として使えるようにする装置です。</p>
+<div class="flow">BT ヘッドセット  ⇔(Bluetooth)⇔  BT-PTT  ⇔(ケーブル)⇔  ID-31
+  ・ID-31 の受信音 → ヘッドセットで聞く
+  ・ヘッドセットのマイク → ID-31 から送信
+  ・ヘッドセットのボタン(MFB)→ 送信/受信の切り替え</div>
+<ul>
+  <li>送受信の切り替えは、ヘッドセットの<b>ボタンを 1 回押すごと</b>に切り替わります(押している間だけ送信、ではありません)。</li>
+  <li>送り続けを防ぐため、<b>3 分で自動的に送信が止まります</b>(延長できます)。</li>
+</ul>
+
+<h2>2. 各部の名前</h2>
+<table>
+  <tr><th>名前</th><th>場所</th><th>はたらき</th></tr>
+  <tr><td>BOOT ボタン</td><td>USB 端子の横(「BOOT」または「IO0」)</td><td>短く押す:送信/受信の切り替え<br>3 秒押す:ヘッドセットの登録し直し</td></tr>
+  <tr><td>EN ボタン</td><td>USB 端子の反対側の横(「EN」または「RST」)</td><td>本体の再起動(設定は消えません)</td></tr>
+  <tr><td>送信表示 LED</td><td>基板の LED(GPIO2)</td><td><b>点灯 = 送信中</b>、消灯 = 受信中</td></tr>
+  <tr><td>USB 端子</td><td>基板の下端</td><td>電源・設定の変更・ファームウェアの書き込み</td></tr>
+</table>
+<p>本体が 2 台ある場合、Bluetooth の名前で区別します(例:<code>BT-PTT-1</code>、<code>BT-PTT-2</code>)。</p>
+
+<h2>3. 端子の役割と配線</h2>
+<div class="flow">IO25 (TX audio) --- R1 10k ---+--- C1 1uF ---+--- ID-31 MIC  Tip
+                              |              |
+                           R2 // C4          |
+                              |              |
+                             GND             |
+                                             |
+3V3 --- R6 330 --- PC817 1  4 --- R3 33k ----+
+IO27 (PTT) ------- PC817 2  3 ------------------ GND (MIC Sleeve)
+
+3V3 --- R4 22k ---+--- C2 1uF ------------------ ID-31 SP   Tip
+                  |
+                  +--- IO34 (RX audio)
+                  |
+               R5 // C3
+                  |
+GND --------------+----------------------------- ID-31 MIC / SP  Sleeve</div>
+<p>図の記号:<code>//</code> は並列(2 つの部品を同じ 2 点の間につなぐ)、<code>+</code> は線の接続点です。</p>
+
+<h3>ESP32 の端子(38 ピン DevKitC、アンテナを上・USB を下にして左列)</h3>
+<table>
+  <tr><th>左列の位置</th><th>表示</th><th>役割</th><th>つなぐ先</th></tr>
+  <tr><td>1 番</td><td>3V3</td><td>3.3V 電源。受信側のバイアスと、PTT 用フォトカプラの LED</td><td>R4(22kΩ)と R6(330Ω)</td></tr>
+  <tr><td>5 番</td><td>IO34</td><td><b>受信音声の入力</b>(内蔵 ADC)。ID-31 のスピーカー音を取り込み、ヘッドセットへ送る</td><td>R4・R5・C3 の合流点 → C2 → SP の Tip</td></tr>
+  <tr><td>9 番</td><td>IO25</td><td><b>送信音声の出力</b>(内蔵 DAC)。ヘッドセットのマイク音を ID-31 のマイク入力へ出す</td><td>R1 → (R2∥C4)→ C1 → MIC の Tip</td></tr>
+  <tr><td>11 番</td><td>IO27</td><td><b>PTT 出力</b>。送信時に LOW になってフォトカプラ PC817 の LED を点灯させる。PC817 の受光側が MIC 線を R3 経由で GND へ引き、ID-31 が送信する</td><td>PC817 の 2 番(カソード)</td></tr>
+  <tr><td>14 番</td><td>GND</td><td>共通アース</td><td>R2・C4・R5・C3 と、ID-31 の 2 本のプラグの Sleeve</td></tr>
+</table>
+<p>ESP32 側で使う端子はこの 5 本だけです(1 番の 3V3 は R4 と R6 の 2 か所へ)。BOOT ボタン(GPIO0)と LED(GPIO2)は基板のものを使うので配線は不要です。互換品は並びが違うことがあるので、基板の表示(シルク印刷)も確認してください。</p>
+
+<h3>ID-31 側の端子(2 本ピン型プラグ)</h3>
+<table>
+  <tr><th>プラグ</th><th>接点</th><th>役割</th><th>つなぐ先</th></tr>
+  <tr><td rowspan="3">MIC(2.5mm)</td><td>Tip(先端)</td><td><b>マイク音声 + PTT</b>(1 本の線で両方を兼ねる)</td><td>C1 と R3 の合流点(R3 の反対側は PC817 の 4 番)</td></tr>
+  <tr><td>Ring(中間)</td><td>使わない</td><td>未接続</td></tr>
+  <tr><td>Sleeve(根元)</td><td>アース</td><td>GND</td></tr>
+  <tr><td rowspan="3">SP(3.5mm)</td><td>Tip(先端)</td><td><b>スピーカー出力</b>(受信音)</td><td>C2</td></tr>
+  <tr><td>Ring(中間)</td><td>使わない</td><td>未接続</td></tr>
+  <tr><td>Sleeve(根元)</td><td>アース</td><td>GND</td></tr>
+</table>
+
+<h3>部品の役割</h3>
+<table>
+  <tr><th>部品</th><th>値</th><th>役割</th></tr>
+  <tr><td>R1 / R2</td><td>10kΩ / 100Ω</td><td>送信音声を約 1/100 に下げて、マイク入力に合う大きさにする。大きすぎれば R2 を 47Ω、小さければ 220Ω</td></tr>
+  <tr><td>C4</td><td>0.47µF</td><td>DAC の出力を滑らかにする(高い周波数の雑音を落とす)</td></tr>
+  <tr><td>C1</td><td>1µF</td><td>直流をカットして送信音声だけを MIC 線へ通す。<b>電解なら + を ID-31 側</b>(逆だと送信が止まらなくなる)</td></tr>
+  <tr><td>PC817</td><td>フォトカプラ</td><td>PTT のスイッチ。ESP32 と PTT 線を電気的に切り離す。<b>ESP32 の電源が切れていても開いたまま</b>なので、電源を切っても ID-31 が送信状態にならない。ピン:1 アノード、2 カソード、3 エミッタ、4 コレクタ(1 番は本体の丸印側)</td></tr>
+  <tr><td>R6</td><td>330Ω</td><td>PC817 の LED に流す電流を約 6mA に制限する</td></tr>
+  <tr><td>R3</td><td><b>33kΩ</b></td><td>PTT 用。送信時に MIC 線をこの抵抗で GND へ引く(ID-31 で確認済みの値)。PC817 の 4 番と MIC の Tip の間</td></tr>
+  <tr><td>C2</td><td>1µF</td><td>直流をカットして受信音だけを IO34 へ通す。電解なら + を ESP32 側</td></tr>
+  <tr><td>R4 / R5</td><td>22kΩ / 15kΩ</td><td>IO34 を約 1.3V に持ち上げ、音声の上下の振れを ADC で読めるようにする</td></tr>
+  <tr><td>C3</td><td>1000pF</td><td>無線機の電波(高周波)が IO34 に入るのを防ぐ</td></tr>
+</table>
+<p>回路図は接続図 <code>docs/wiring_wroom.pdf</code> にもあります。</p>
+
+<h3>電源</h3>
+<div class="note"><b>電源はモバイルバッテリーなど、パソコン以外から取ってください。</b><br>
+パソコンの USB から電源を取ると、送信音に「ブーン」「ジー」というノイズが乗ります(パソコンとの間でアースがループになるため)。設定を変えるときだけパソコンにつなぎ、使うときはバッテリーに戻してください。</div>
+<ul>
+  <li>電源を入れると自動で起動します。電源スイッチはありません。</li>
+  <li>ID-31 の音量は控えめから始めて、ヘッドセットで聞きやすい大きさに合わせてください。</li>
+</ul>
+
+<h2>4. はじめて使うとき(ヘッドセットの登録)</h2>
+<ol>
+  <li>ヘッドセットを<b>ペアリングモード</b>にします(多くの機種は、電源オフから長押しで赤・青が交互に点滅)。</li>
+  <li>BT-PTT の電源を入れます。ヘッドセットが登録されていなければ、<b>自動で探して接続</b>します。</li>
+  <li>つながるとヘッドセットから「ピポッ」(上がる 2 音)が聞こえます。ヘッドセットは本体に登録され、次回からは電源を入れるだけで自動接続します。</li>
+</ol>
+<div class="note"><b>本体が 2 台あるとき:</b>登録は 1 台ずつ行ってください。2 台が同時にヘッドセットを探していると、どちらにつながるか分かりません。</div>
+
+<h2>5. 送信と受信</h2>
+<table>
+  <tr><th>操作</th><th>動作</th><th>音</th><th>LED</th></tr>
+  <tr><td>ヘッドセットのボタン(MFB)を 1 回押す</td><td>送信開始</td><td>高い「ピッ」</td><td>点灯</td></tr>
+  <tr><td>もう 1 回押す</td><td>受信に戻る</td><td>低い「ピピッ」</td><td>消灯</td></tr>
+</table>
+<ul>
+  <li>ボタンは<b>短く 1 回</b>押してください。0.7 秒以内に続けて押した分は無視されます。</li>
+  <li>本体の BOOT ボタンを短く押しても同じように切り替わります。</li>
+  <li>ヘッドセットとの接続が切れたときは、<b>必ず受信に戻ります</b>(送りっぱなしになりません)。</li>
+  <li>ボタンで切り替わらない機種は、「9. 設定の変更」の <code>mode idle</code> を試してください。</li>
+</ul>
+
+<h2>6. 送信時間の制限(TOT)</h2>
+<ol>
+  <li>送信を続けて <b>3 分</b>たつと、「ピピッ」が 3 回鳴ります(約 3 秒間)。</li>
+  <li>この予告が始まってから <b>約 6 秒以内</b>にボタンを短く押すと、<b>さらに 3 分延長</b>します(「ピッ」)。</li>
+  <li>押さなければ送信を止めて受信に戻ります(低い長めの音が 3 回)。</li>
+</ol>
+<p>制限時間は <code>tot</code> コマンドで変えられます(0 にすると制限なし)。</p>
+
+<h2>7. お知らせ音と LED</h2>
+<table>
+  <tr><th>音(ヘッドセットで聞こえる)</th><th>意味</th></tr>
+  <tr><td>「ピポッ」(上がる 2 音)</td><td>ヘッドセットとつながった</td></tr>
+  <tr><td>高い「ピッ」1 回</td><td>送信開始 / TOT の延長</td></tr>
+  <tr><td>低い「ピピッ」</td><td>受信に戻った</td></tr>
+  <tr><td>「ピピッ」× 3(約 3 秒)</td><td>まもなく TOT で送信停止(押せば延長)</td></tr>
+  <tr><td>低い長めの音 × 3</td><td>TOT で送信を止めた</td></tr>
+</table>
+<table>
+  <tr><th>LED</th><th>状態</th></tr>
+  <tr><td>点灯</td><td>送信中(PTT が入っている)</td></tr>
+  <tr><td>消灯</td><td>受信中</td></tr>
+</table>
+
+<h2>8. ヘッドセットの登録し直し</h2>
+<p>別のヘッドセットに替えるとき、またはつながらなくなったときに行います。</p>
+<ol>
+  <li>ヘッドセットをペアリングモードにします。</li>
+  <li>本体の <b>BOOT ボタンを 3 秒長押し</b>します。</li>
+  <li>本体がヘッドセットを探し、いちばん電波の強いものにつないで登録します。</li>
+</ol>
+<ul>
+  <li>近くに他のペアリング中の機器があると、そちらを拾うことがあります。ヘッドセットは本体のそばに置いてください。</li>
+  <li>うまくいかないときは、ヘッドセット側に残っている古い登録(BT-PTT)を消してからやり直してください。</li>
+  <li>電源を入れ直したとき、登録済みのヘッドセットには自動で何度でも接続し直します。</li>
+</ul>
+
+<h2>9. 設定の変更(シリアル接続)</h2>
+<p>音量などの設定は、本体を USB でパソコンにつなぎ、シリアル通信ソフト(Tera Term など)からコマンドを入力して変えます。</p>
+<ol>
+  <li>本体を USB でパソコンにつなぎます(CH340 / CP210x の COM ポートとして見えます)。</li>
+  <li>通信ソフトでその COM ポートを <b>115200 bps</b> で開きます。</li>
+  <li>コマンドを入力して Enter を押します。<code>help</code> で一覧が出ます。</li>
+</ol>
+<p>設定は<b>入力したときに反映され、本体に保存</b>されます。電源を切っても残ります。</p>
+
+<table>
+  <tr><th>コマンド</th><th>内容</th></tr>
+  <tr><td><code>status</code></td><td>状態と設定を表示</td></tr>
+  <tr><td><code>txgain &lt;dB&gt;</code></td><td>送信音(ヘッドセット → 無線機)の大きさ。−20〜20。6 上げると約 2 倍</td></tr>
+  <tr><td><code>rxgain &lt;dB&gt;</code></td><td>受信音(無線機 → ヘッドセット)の大きさ。−20〜20</td></tr>
+  <tr><td><code>outvol &lt;0-100&gt;</code></td><td>無線機マイク入力への出力レベル</td></tr>
+  <tr><td><code>meter</code></td><td>音の大きさを 5 秒間表示(レベル合わせ用)</td></tr>
+  <tr><td><code>tot &lt;秒&gt;</code></td><td>送信時間の制限(0 = 制限なし、初期値 180)</td></tr>
+  <tr><td><code>mode call</code> / <code>mode idle</code></td><td>ボタンで切り替わらないヘッドセット用(初期値 call)</td></tr>
+  <tr><td><code>scan</code></td><td>ヘッドセットを探して接続</td></tr>
+  <tr><td><code>connect &lt;番号&gt;</code></td><td><code>scan</code> の一覧から選んで接続</td></tr>
+  <tr><td><code>forget</code></td><td>登録したヘッドセットを消す</td></tr>
+  <tr><td><code>name &lt;名前&gt;</code></td><td>Bluetooth の名前を変える(<code>name -</code> で BT-PTT に戻す)。名前に空白は使えません</td></tr>
+  <tr><td><code>ptt</code> / <code>ptt on</code> / <code>ptt off</code></td><td>送信の試験</td></tr>
+  <tr><td><code>micgain &lt;0-15&gt;</code></td><td>ヘッドセット本体のマイク感度(対応している機種のみ)</td></tr>
+  <tr><td><code>reboot</code></td><td>再起動</td></tr>
+</table>
+<div class="note"><b>パソコンにつないでいる間は送信音にノイズが乗ります。</b>音質の判断は、バッテリーに戻してから行ってください。</div>
+
+<h3>送信音の調整のしかた</h3>
+<ol>
+  <li>別の受信機で自分の送信音を聞きながら調整します。</li>
+  <li>小さいときは <code>txgain</code> を 3 ずつ上げます。</li>
+  <li>大声で割れるときは、<code>txgain</code> はそのままで接続図の R2 を小さく(100Ω → 47Ω)します。大きすぎる音は本体の中で自動的に抑えられるので、割れの原因は多くの場合 ID-31 への入力過大です。</li>
+</ol>
+
+<h2>10. 困ったとき</h2>
+<table>
+  <tr><th>症状</th><th>確認すること・対処</th></tr>
+  <tr><td>送信音に「ブーン」「ジー」というノイズ</td><td>電源をパソコンの USB からモバイルバッテリーに替える。アース(GND)線を短く太くし、ESP32 の GND と ID-31 の 2 本のプラグの外側(スリーブ)を 1 点にまとめる</td></tr>
+  <tr><td>LED が消えているのに送信してしまう</td><td>C1(電解コンデンサの場合)の向きを確認。+ を ID-31 側にする</td></tr>
+  <tr><td>ESP32 の電源を切ると ID-31 が送信状態になる</td><td>PTT がフォトカプラ(PC817)経由になっているか確認。IO27 と R3 を直結していると、電源断時に IO27 の保護ダイオードを通って MIC 線が引き下げられる</td></tr>
+  <tr><td>LED が点いても送信しない/送信を止めた瞬間だけ少し送信する</td><td>PTT の抵抗 R3 が <b>33kΩ</b> になっているか確認(ID-31 で確認済みの値)。あわせて C1 の向き(+ を ID-31 側)と、MIC プラグの配線を確認する</td></tr>
+  <tr><td>ヘッドセットのボタンで切り替わらない</td><td><code>mode idle</code> を試す。それでもだめなら本体ボタンで切り替える</td></tr>
+  <tr><td>ヘッドセットにつながらない</td><td>ヘッドセットの電源・電池を確認。「8. 登録し直し」を行う。2 台同時に登録しようとしていないか確認</td></tr>
+  <tr><td>送信音が小さい</td><td><code>txgain</code> を上げる。それでも小さければ R2 を 220Ω にする</td></tr>
+  <tr><td>送信音が割れる</td><td>R2 を 47Ω にする、または ID-31 のマイク感度を下げる</td></tr>
+  <tr><td>受信音が聞こえない</td><td>ID-31 の音量とスケルチを確認。<code>meter</code> の「radio in」が −99 のままなら、受信側の配線(GPIO34 とバイアス抵抗 R4/R5)を確認</td></tr>
+  <tr><td>勝手に受信に戻る</td><td>3 分の TOT が働いた可能性。予告音のあとにボタンを押すと延長できる</td></tr>
+</table>
+
+<h2>11. 仕様</h2>
+<table>
+  <tr><th>項目</th><th>内容</th></tr>
+  <tr><td>本体</td><td>ESP32-WROOM-32 開発ボード(38 ピン DevKitC など)。S3・C3 など Bluetooth Classic のない ESP32 は使えません</td></tr>
+  <tr><td>対応無線機</td><td>ICOM ID-31(ICOM ハンディ機の 2 本ピン型マイク/スピーカー端子)</td></tr>
+  <tr><td>Bluetooth</td><td>HFP(ハンズフリー)オーディオゲートウェイ、音声 CVSD 8kHz(電話と同じ帯域)</td></tr>
+  <tr><td>対応ヘッドセット</td><td>ハンズフリー通話(HFP)に対応した Bluetooth ヘッドセット・イヤホン</td></tr>
+  <tr><td>PTT</td><td>ヘッドセットのボタン/本体ボタンでトグル、送信時 LED 点灯</td></tr>
+  <tr><td>TOT</td><td>初期値 3 分、予告後のボタン操作で 3 分延長</td></tr>
+  <tr><td>電源</td><td>USB 5V(モバイルバッテリー推奨)</td></tr>
+  <tr><td>音声入出力</td><td>送信:GPIO25(内蔵 DAC)、受信:GPIO34(内蔵 ADC)</td></tr>
+  <tr><td>PTT 出力</td><td>GPIO27(送信時 LOW)→ フォトカプラ PC817 → R3 33kΩ。電源断時も PTT は開放</td></tr>
+  <tr><td>ファームウェア</td><td><code>wroom.bat build</code> でビルド、<code>wroom.bat -p COMx flash</code> で書き込み</td></tr>
+</table>
+<div class="note"><b>ご注意</b><br>
+・無線機の運用は、免許の範囲で行ってください。<br>
+・GPIO34 には 0〜約 2.4V を超える電圧をかけないでください。<br>
+・送信音の帯域は Bluetooth の通話音声と同じ電話レベル(約 300〜3400Hz)です。</div>
+
+
+<footer>BT-PTT 操作説明書 ・ 2026 年 11 月版</footer>
+</body>
+</html>

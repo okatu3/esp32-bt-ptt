@@ -8,7 +8,14 @@
   <text x="125" y="104" text-anchor="middle" font-weight="bold" fill="#224">ESP32-WROOM</text>
   <text x="125" y="122" text-anchor="middle" font-size="12" fill="#224">(DevKitC 等)</text>
   <text x="210" y="175" text-anchor="end" fill="#111">GPIO25 (DAC)</text>
-  <text x="210" y="345" text-anchor="end" fill="#111">GPIO27 (PTT)</text>
+  <text x="210" y="377" text-anchor="end" fill="#111">GPIO27 (PTT)</text>
+  <text x="262" y="323" text-anchor="end" font-size="13" fill="#111">3.3V</text>
+  <rect x="405" y="300" width="105" height="92" rx="4" fill="none" stroke="#3366aa" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="457" y="408" text-anchor="middle" font-size="13" font-weight="bold" fill="#224">PC817</text>
+  <g font-size="11" fill="#3366aa">
+    <text x="414" y="314">1</text><text x="414" y="368">2</text>
+    <text x="500" y="314">4</text><text x="500" y="368">3</text>
+  </g>
   <text x="210" y="445" text-anchor="end" fill="#111">3.3V</text>
   <text x="210" y="505" text-anchor="end" fill="#111">GPIO34 (ADC)</text>
   <text x="210" y="625" text-anchor="end" fill="#111">GND</text>
@@ -48,11 +55,27 @@
     <line x1="470" y1="224" x2="470" y2="258"/>
     <!-- local GND bar to MIC sleeve -->
     <line x1="400" y1="258" x2="780" y2="258"/>
-    <!-- PTT: GPIO27 -> R3 33k -> MIC tip -->
-    <line x1="220" y1="340" x2="440" y2="340"/>
-    <polyline points="440,340 445,328 455,352 465,328 475,352 485,328 495,352 500,340"/>
-    <line x1="500" y1="340" x2="680" y2="340"/>
-    <line x1="680" y1="340" x2="680" y2="210"/>
+    <!-- PTT via PC817: 3.3V -> R6 330 -> LED -> GPIO27 ; C -> R3 33k -> MIC tip, E -> MIC sleeve (GND) -->
+    <line x1="270" y1="318" x2="290" y2="318"/>
+    <polyline points="290,318 295,306 305,330 315,306 325,330 335,306 340,318"/>
+    <line x1="340" y1="318" x2="430" y2="318"/>
+    <line x1="430" y1="318" x2="430" y2="335"/>
+    <polygon points="418,335 442,335 430,352" fill="#111"/>
+    <line x1="418" y1="352" x2="442" y2="352"/>
+    <line x1="430" y1="352" x2="430" y2="372"/>
+    <line x1="430" y1="372" x2="220" y2="372"/>
+    <!-- light arrows -->
+    <line x1="448" y1="338" x2="460" y2="342"/>
+    <line x1="448" y1="348" x2="460" y2="352"/>
+    <!-- phototransistor -->
+    <line x1="472" y1="330" x2="472" y2="362"/>
+    <line x1="472" y1="336" x2="490" y2="318"/>
+    <line x1="490" y1="318" x2="560" y2="318"/>
+    <line x1="472" y1="356" x2="490" y2="372"/>
+    <line x1="490" y1="372" x2="740" y2="372"/>
+    <polyline points="560,318 565,306 575,330 585,306 595,330 605,306 610,318"/>
+    <line x1="610" y1="318" x2="680" y2="318"/>
+    <line x1="680" y1="318" x2="680" y2="210"/>
 
     <!-- RX: SP tip -> C2 1uF -> node M -> GPIO34 ; bias R4 22k to 3.3V, R5 15k to GND, C3 1000pF to GND -->
     <line x1="780" y1="500" x2="652" y2="500"/>
@@ -82,14 +105,15 @@
     <circle cx="680" cy="210" r="4"/>
     <circle cx="330" cy="500" r="4"/><circle cx="470" cy="500" r="4"/>
     <circle cx="330" cy="620" r="4"/><circle cx="470" cy="620" r="4"/>
-    <circle cx="740" cy="258" r="4"/><circle cx="740" cy="620" r="4"/>
+    <circle cx="740" cy="258" r="4"/><circle cx="740" cy="620" r="4"/><circle cx="740" cy="372" r="4"/>
   </g>
   <g fill="#b00" font-size="14">
     <text x="300" y="150" text-anchor="middle">R1 10kΩ</text>
     <text x="345" y="214" text-anchor="end">R2 100Ω</text>
     <text x="496" y="223">C4 0.47µF</text>
     <text x="566" y="145" text-anchor="middle">C1 1µF</text>
-    <text x="470" y="320" text-anchor="middle">R3 33kΩ</text>
+    <text x="585" y="300" text-anchor="middle">R3 33kΩ</text>
+    <text x="315" y="300" text-anchor="middle">R6 330Ω</text>
     <text x="646" y="475" text-anchor="middle">C2 1µF</text>
     <text x="348" y="474">R4 22kΩ</text>
     <text x="348" y="556">R5 15kΩ</text>
@@ -99,14 +123,15 @@
   <g font-size="14" fill="#222">
     <text x="30" y="680" font-weight="bold">動作</text>
     <text x="30" y="702">・送信音声: GPIO25(DAC)→ R1/R2 で約 −40dB → C1 で DC カット → MIC Tip。C4 は DAC の段差(8kHz)を平滑化</text>
-    <text x="30" y="724">・PTT: GPIO27 = LOW(オープンドレイン)→ R3 で MIC/PTT 線を GND へ。受信時は開放</text>
+    <text x="30" y="724">・PTT: GPIO27 = LOW → PC817 点灯 → R3 で MIC/PTT 線を GND へ。ESP32 の電源断でも開放(誤送信なし)</text>
     <text x="30" y="746">・受信音声: SP Tip → C2 → GPIO34(ADC)。R4/R5 で約 1.3V のバイアス、C3 は RF 除去</text>
     <text x="30" y="768">・送信表示 LED: GPIO2(基板の LED、HIGH で点灯)／ 本体キー: BOOT ボタン(GPIO0)</text>
     <text x="30" y="798" font-weight="bold">注意・調整</text>
     <text x="30" y="820">・GPIO34 に 0〜約 2.4V を超える電圧をかけない。ID-31 の音量は控えめから上げ、meter で確認(−20〜−6 dBFS 目安)</text>
-    <text x="30" y="842">・送信音量は R2(小さい→220Ω / 大きい→47Ω)と txgain・outvol で調整。PTT が入らなければ R3 を 10kΩ→3.9kΩ</text>
+    <text x="30" y="842">・送信音量は R2(小さい→220Ω / 大きい→47Ω)と txgain・outvol で調整。R3 は 33kΩ(ID-31 で確認済み)</text>
     <text x="30" y="864">・電解コンデンサの場合: C1 は + を ID-31 側、C2 は + を ESP32 側</text>
     <text x="30" y="886">・ID-31 の Ring 接点は未接続。GND は 2 本のプラグの Sleeve と ESP32 の GND を共通に</text>
-    <text x="30" y="908">・ビルド: wroom.bat build ／ 書き込み: wroom.bat -p COMx flash</text>
+    <text x="30" y="908">・PC817 のピン: 1 アノード(R6 側)、2 カソード(GPIO27)、3 エミッタ(GND)、4 コレクタ(R3 側)。1 番は本体の丸印側</text>
+    <text x="30" y="930">・ビルド: wroom.bat build ／ 書き込み: wroom.bat -p COMx flash</text>
   </g>
 </svg>
