@@ -28,6 +28,7 @@ static void print_help(void)
            "  rxgain <dB>         radio -> headset gain (-20..20)\n"
            "  txgain <dB>         headset -> radio gain (-20..20)\n"
            "  outvol <0-100>      codec output level to the radio mic\n"
+           "  micgain <0-15>      ask the headset to change its mic gain (if supported)\n"
            "  name [text|-]       Bluetooth name (- = default)\n"
            "  meter               show audio peak levels for 5 s\n"
            "  reboot\n\n");
@@ -151,6 +152,8 @@ static void handle_line(char *line)
         g_settings.out_vol = (uint8_t)v;
         settings_save();
         audio_io_apply_settings();
+    } else if (!strcmp(cmd, "micgain") && parse_int(arg, 0, 15, &v)) {
+        printf(bt_ag_set_mic_gain(v) ? "micgain %d sent\n" : "micgain: headset not connected\n", v);
     } else if (!strcmp(cmd, "name")) {
         if (arg) {
             settings_set_name(strcmp(arg, "-") ? arg : NULL);

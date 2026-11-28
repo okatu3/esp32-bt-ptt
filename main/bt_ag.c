@@ -605,6 +605,15 @@ void bt_ag_mode_changed(void)
     }
 }
 
+bool bt_ag_set_mic_gain(int gain)
+{
+    if (!slc_up()) {
+        return false;
+    }
+    /* +VGM: only headsets with remote volume control act on it */
+    return esp_hf_ag_volume_control(s_peer, ESP_HF_VOLUME_TYPE_MIC, gain) == ESP_OK;
+}
+
 void bt_ag_print_status(void)
 {
     char a[18] = "(none)";

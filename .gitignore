@@ -6,3 +6,6 @@ dependencies.lock
 build_wroom/
 sdkconfig.wroom
 sdkconfig.wroom.old
+build_max/
+sdkconfig.max
+sdkconfig.max.old

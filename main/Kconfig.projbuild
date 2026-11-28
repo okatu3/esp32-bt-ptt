@@ -12,6 +12,26 @@ menu "BT-PTT configuration"
             bool "ESP32-WROOM (internal ADC GPIO34 / DAC GPIO25)"
     endchoice
 
+    config BTPTT_TX_MAX98357A
+        bool "ESP32-WROOM: send TX audio to a MAX98357A (I2S) instead of the DAC"
+        depends on BTPTT_BOARD_WROOM
+        default n
+
+    config BTPTT_MAX98357A_BCLK_GPIO
+        int "MAX98357A BCLK GPIO"
+        depends on BTPTT_TX_MAX98357A
+        default 26
+
+    config BTPTT_MAX98357A_LRC_GPIO
+        int "MAX98357A LRC GPIO"
+        depends on BTPTT_TX_MAX98357A
+        default 33
+
+    config BTPTT_MAX98357A_DIN_GPIO
+        int "MAX98357A DIN GPIO"
+        depends on BTPTT_TX_MAX98357A
+        default 32
+
     config BTPTT_DEVICE_NAME
         string "Bluetooth device name"
         default "BT-PTT"
