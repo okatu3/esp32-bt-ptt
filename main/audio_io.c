@@ -57,13 +57,17 @@ void audio_io_radio_in(const int16_t *pcm, size_t n)
 {
     int16_t buf[128];
     int32_t g = s_rx_gain_q8;
+    /* While transmitting, send silence to the headset: a radio with its TX
+     * monitor on would otherwise play our own voice back with a delay. The
+     * PTT beeps are mixed in later (audio_io_to_headset), so they still play. */
+    bool tx = s_tx;
     while (n > 0) {
         size_t m = n < 128 ? n : 128;
         for (size_t i = 0; i < m; i++) {
             buf[i] = sat16((pcm[i] * g) >> 8);
         }
         s_peak_radio = peak_of(buf, m, s_peak_radio);
-        pcm_ring_write(&s_to_hs, buf, m);
+        pcm_ring_write(&s_to_hs, tx ? NULL : buf, m); /* NULL writes zeros */
         pcm += m;
         n -= m;
     }
@@ -89,6 +93,9 @@ void audio_io_set_tx(bool tx)
         pcm_ring_clear(&s_from_hs); /* start TX with fresh audio */
     }
     s_tx = tx;
+    if (tx) {
+        pcm_ring_clear(&s_to_hs); /* drop radio audio queued before TX */
+    }
 }
 
 void audio_io_from_headset(const int16_t *pcm, size_t n)
